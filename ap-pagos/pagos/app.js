@@ -82,8 +82,16 @@ async function enviarFormulario() {
         position: "top-center",
         icon: "success",
         title: "Solicitud Registrada",
+        html: `
+      <div style="text-align: center; font-size: 0.95rem; margin-top: 10px;">
+        <p class="mb-1"><b>Crédito:</b> ${datos.credito}</p>
+        <p class="mb-1"><b>Cliente:</b> ${datos.nombreCliente || 'N/A'}</p>
+        <p class="mb-1"><b>Banco:</b> ${datos.tipoPago || 'N/A'}</p>
+        <p class="mb-0"><b>Importe:</b> ${datos.importe || 'N/A'}</p>
+      </div>
+    `,
         showConfirmButton: false,
-        timer: 1500,
+        timer: 1800,
       });
 
       // alert(`Solicitud enviada correctamente para el cliente ${resultado.cliente}. Fila guardada: ${resultado.fila}`);
