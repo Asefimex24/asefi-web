@@ -75,6 +75,14 @@ try {
       Swal.fire({
         icon: "success",
         title: "¡Solicitud Registrada!",
+        html: `
+      <div style="text-align: center; font-size: 0.95rem; margin-top: 10px;">
+        <p class="mb-1"><b>Crédito:</b> ${datos.credito}</p>
+        <p class="mb-1"><b>Cliente:</b> ${datos.nombreCliente || 'N/A'}</p>
+        <p class="mb-1"><b>Producto:</b> ${datos.producto || 'N/A'}</p>
+        <p class="mb-0"><b>Sucursal:</b> ${datos.sucursal || 'N/A'}</p>
+      </div>
+    `,
         confirmButtonColor: "#2563eb"
       });
 
