@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="es" class="h-full bg-slate-100">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Registro de Fallo de Unidad</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <!-- Tipografía Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ["Inter", "sans-serif"],
+            },
+          },
+        },
+      };
+    </script>
+
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f1f5f9;
+        color: #1e293b;
+      }
+
+      .asefi-input {
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.5rem;
+        padding: 0.625rem 0.875rem;
+        font-size: 0.875rem;
+        color: #1e293b;
+        transition: all 0.15s ease-in-out;
+        width: 100%;
+      }
+
+      .asefi-input:focus {
+        outline: none;
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+      }
+
+      .asefi-input-disabled {
+        background-color: #ebf0f5 !important;
+        color: #475569 !important;
+        border-color: #cbd5e1 !important;
+        cursor: not-allowed;
+      }
+
+      .asefi-label {
+        display: block;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: #334155;
+        margin-bottom: 0.375rem;
+      }
+
+      .asefi-file {
+        cursor: pointer;
+      }
+
+      .asefi-file::file-selector-button {
+        margin-right: 0.75rem;
+        padding: 0.25rem 0.75rem;
+        border-radius: 0.375rem;
+        border: 0;
+        font-size: 0.75rem;
+        font-weight: 600;
+        background-color: #eff6ff;
+        color: #1d4ed8;
+        cursor: pointer;
+      }
+
+      .asefi-file::file-selector-button:hover {
+        background-color: #dbeafe;
+      }
+    </style>
+  </head>
+
+  <body class="min-h-full py-6 sm:py-8 px-3 sm:px-6 lg:px-8">
+    <div class="max-w-5xl mx-auto">
+      <!-- ENCABEZADO PRINCIPAL -->
+      <header class="bg-[#131c2e] text-white rounded-2xl p-5 sm:p-7 mb-6 shadow-md border border-slate-800">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div class="flex items-start space-x-3.5">
+            <div class="mt-1 text-white text-2xl sm:text-3xl shrink-0">
+              <i class="fa-solid fa-screwdriver-wrench"></i>
+            </div>
+            <div>
+              <h1 class="text-xl sm:text-2xl font-bold text-white tracking-tight leading-snug">Fallo de Unidad</h1>
+              <p class="text-slate-400 text-xs sm:text-sm mt-0.5">Registro de reportes de fallas en unidades</p>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between md:justify-end space-x-3 pt-2 md:pt-0 border-t md:border-t-0 border-slate-700/60">
+            <a
+              href="../"
+              class="bg-slate-800/90 hover:bg-slate-700 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg border border-slate-600 transition-colors flex items-center gap-2 shrink-0"
+            >
+              <i class="fa-solid fa-arrow-left text-xs"></i>
+              <span>Regresar al menú</span>
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <!-- FORMULARIO PRINCIPAL -->
+      <form id="falloUnidadForm" novalidate>
+        <!-- SECCIÓN 1: DATOS DEL CLIENTE Y UNIDAD -->
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6 mb-6">
+          <div class="flex items-center space-x-2.5 mb-5 pb-3 border-b border-slate-100">
+            <i class="fa-solid fa-motorcycle text-blue-600 text-lg"></i>
+            <h2 class="text-slate-900 font-bold text-base sm:text-lg">1. Datos del Cliente y la Unidad</h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <div>
+              <label class="asefi-label">Fecha / Hora de registro</label>
+              <input type="text" id="fechaHora" readonly class="asefi-input asefi-input-disabled font-mono" />
+            </div>
+
+            <div class="lg:col-span-2">
+              <label for="sucursal" class="asefi-label">Sucursal <span class="text-red-500">*</span></label>
+              <select id="sucursal" required class="asefi-input cursor-pointer">
+                <option value="" disabled selected>Seleccione la sucursal...</option>
+                <option value="ACAYUCAN VERACRUZ">ACAYUCAN VERACRUZ</option>
+                <option value="BOCA DEL RIO, VERACRUZ">BOCA DEL RIO, VERACRUZ</option>
+                <option value="CANCUN QUINTANA ROO">CANCUN QUINTANA ROO</option>
+                <option value="CIUDAD DE MEXICO">CIUDAD DE MEXICO</option>
+                <option value="CUAUTLA, MORELOS">CUAUTLA, MORELOS</option>
+                <option value="ESCARCEGA CAMPECHE">ESCARCEGA CAMPECHE</option>
+                <option value="FELIPE CARRILLO PUERTO, QUINTANA ROO">FELIPE CARRILLO PUERTO, QUINTANA ROO</option>
+                <option value="GUADALAJARA, JALISCO">GUADALAJARA, JALISCO</option>
+                <option value="JUCHITAN DE ZARAGOZA, OAXACA">JUCHITAN DE ZARAGOZA, OAXACA</option>
+                <option value="MANZANILLO COLIMA">MANZANILLO COLIMA</option>
+                <option value="MERIDA, YUCATAN">MERIDA, YUCATAN</option>
+                <option value="MORELIA, MICHOACAN">MORELIA, MICHOACAN</option>
+                <option value="OAXACA, OAXACA">OAXACA, OAXACA</option>
+                <option value="OCOSINGO CHIAPAS">OCOSINGO CHIAPAS</option>
+                <option value="PALENQUE CHIAPAS">PALENQUE CHIAPAS</option>
+                <option value="PARAISO TABASCO">PARAISO TABASCO</option>
+                <option value="CIUDAD DEL CARMEN CAMPECHE">CIUDAD DEL CARMEN CAMPECHE</option>
+                <option value="PLAYA DEL CARMEN QROO">PLAYA DEL CARMEN QROO</option>
+                <option value="URUAPAN, MICHOACAN">URUAPAN, MICHOACAN</option>
+                <option value="MENDIZABAL, PUEBLA">MENDIZABAL, PUEBLA</option>
+                <option value="SAN FRANCISCO DE CAMPECHE,CAMPECHE">SAN FRANCISCO DE CAMPECHE,CAMPECHE</option>
+                <option value="TICUL,YUCATAN">TICUL,YUCATAN</option>
+                <option value="IZÚCAR DE MATAMOROS, PUEBLA">IZÚCAR DE MATAMOROS, PUEBLA</option>
+                <option value="VILLA LÁZARO CÁRDENAS, PUEBLA">VILLA LÁZARO CÁRDENAS, PUEBLA</option>
+                <option value="SAN JOSE CHILTEPEC,OAXACA">SAN JOSE CHILTEPEC, OAXACA</option>
+                <option value="SANTO DOMINGO TEHUANTEPEC, OAXACA">SANTO DOMINGO TEHUANTEPEC, OAXACA</option>
+                <option value="TAPACHULA CHIAPAS">TAPACHULA, CHIAPAS</option>
+                <option value="TUXTLA GUTIERREZ, CHIAPAS">TUXTLA GUTIERREZ, CHIAPAS</option>
+                <option value="COMITAN DE DOMINGUEZ, CHIAPAS">COMITAN DE DOMINGUEZ, CHIAPAS</option>
+                <option value="TONALA, CHIAPAS">TONALA, CHIAPAS</option>
+                <option value="OAXACA II">OAXACA II</option>
+                <option value="PUERTO ESCONDIDO, OAXACA">PUERTO ESCONDIDO, OAXACA</option>
+                <option value="VILLAHERMOSA, TABASCO">VILLAHERMOSA, TABASCO</option>
+                <option value="AYUTLA DE LOS LIBRES, GUERRERO">AYUTLA DE LOS LIBRES, GUERRERO</option>
+                <option value="TENOSIQUE, TABASCO">TENOSIQUE, TABASCO</option>
+                <option value="JOSÉ MARÍA MORELOS, Q. ROO">JOSÉ MARÍA MORELOS, Q.ROO</option>
+                <option value="CHILPANCINGO, GUERRERO">CHILPANCINGO, GUERRERO</option>
+                <option value="MARIANO ESCOBEDO, VERACRUZ">MARIANO ESCOBEDO, VERACRUZ</option>
+                <option value="MATIAS ROMERO, OAXACA">MATIAS ROMERO, OAXACA</option>
+                <option value="ZIMATLAN DE ALVAREZ, OAXACA">ZIMATLAN DE ALVAREZ, OAXACA</option>
+                <option value="HUIMANGUILLO, TABASCO">HUIMANGUILLO, TABASCO</option>
+                <option value="MACUSPANA, TABASCO">MACUSPANA, TABASCO</option>
+                <option value="NUEVA PALESTINA, CHIAPAS">NUEVA PALESTINA, CHIAPAS</option>
+                <option value="TAPILULA, CHIAPAS">TAPILULA, CHIAPAS</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-2 lg:col-span-3">
+              <label for="nombreCliente" class="asefi-label">Nombre del Cliente <span class="text-red-500">*</span></label>
+              <input type="text" id="nombreCliente" required placeholder="Nombre completo" class="asefi-input" />
+            </div>
+
+            <div>
+              <label for="numeroCredito" class="asefi-label">Número de Crédito <span class="text-red-500">*</span></label>
+              <input
+                type="text"
+                id="numeroCredito"
+                required
+                inputmode="numeric"
+                pattern="[0-9]+"
+                placeholder="Ej. 000123456"
+                class="asefi-input font-mono"
+              />
+            </div>
+
+            <div class="lg:col-span-2">
+              <label for="numeroSerie" class="asefi-label">Número de Serie de la Unidad <span class="text-red-500">*</span></label>
+              <input
+                type="text"
+                id="numeroSerie"
+                required
+                pattern="[A-Z0-9]+"
+                maxlength="30"
+                placeholder="Ej. 3HGCM82633A004352"
+                class="asefi-input font-mono uppercase"
+              />
+            </div>
+          </div>
+        </section>
+
+        <!-- SECCIÓN 2: EVIDENCIAS -->
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-5 sm:p-6 mb-8">
+          <div class="flex items-center space-x-2.5 mb-5 pb-3 border-b border-slate-100">
+            <i class="fa-solid fa-folder-open text-blue-600 text-lg"></i>
+            <h2 class="text-slate-900 font-bold text-base sm:text-lg">2. Evidencias del Fallo</h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+            <div>
+              <label for="video" class="asefi-label">Video <span class="text-red-500">*</span></label>
+              <input type="file" id="video" required accept="video/*" multiple class="asefi-input asefi-file" />
+              <p class="text-xs text-slate-500 mt-1">Archivos de video (MP4, MOV, etc.). Máximo <span class="max-total"></span> MB entre todos los archivos.</p>
+            </div>
+
+            <div>
+              <label for="fotografias" class="asefi-label">Fotografías (PDF) <span class="text-red-500">*</span></label>
+              <input type="file" id="fotografias" required accept="application/pdf,.pdf" multiple class="asefi-input asefi-file" />
+              <p class="text-xs text-slate-500 mt-1">Puede seleccionar varios archivos PDF.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- BOTONES DE ACCIÓN -->
+        <div class="flex flex-col-reverse sm:flex-row items-center justify-end gap-3 pt-2">
+          <button
+            type="button"
+            id="btnLimpiar"
+            class="w-full sm:w-auto px-6 py-2.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium text-sm hover:bg-slate-50 transition-colors shadow-sm"
+          >
+            Limpiar Formulario
+          </button>
+          <button
+            type="submit"
+            class="w-full sm:w-auto px-7 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold text-sm transition-colors shadow-sm flex items-center justify-center space-x-2"
+          >
+            <span>Registrar Fallo</span>
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

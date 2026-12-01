@@ -6,11 +6,229 @@
 // ⚠️ PEGA AQUÍ LA URL QUE TE DA GOOGLE APPS SCRIPT AL PUBLICAR
 const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwwLGZgRODy2XdLQ7JjtZ0E9siaT-tt3bT_5R3nz9bOXwlMO2tcQOXqU7HUhNqPrlhS/exec";
 
+/**
+ * Tabla de precios - SEMINUEVAS APE CITY
+ * Cada regla se evalúa en orden; se usa la primera que coincida.
+ *   modelo:   año exacto del modelo
+ *   hasta:    (opcional) el modelo cumple si es MENOR O IGUAL a este año
+ *   kmMax:    (opcional) kilometraje máximo para aplicar la regla
+ */
+const PRECIOS_SEMINUEVAS_APE_CITY = [
+    { modelo: 2027, kmMax: 6000, precio: 92000 }, // 2027 hasta 6,000 km
+    { modelo: 2027,              precio: 90000 }, // 2027 más de 6,000 km
+    { modelo: 2026,              precio: 87000 },
+    { modelo: 2025,              precio: 85000 },
+    { modelo: 2024,              precio: 71500 },
+    { modelo: 2023,              precio: 69000 },
+    { modelo: 2022,              precio: 67000 }, 
+    { modelo: 2021,              precio: 67000 },
+    { modelo: 2020,              precio: 67000 },
+    { modelo: 2019,              precio: 67000 },
+];
+
+// Tabla de precios - SEMINUEVAS NXT (misma estructura que APE CITY)
+const PRECIOS_SEMINUEVAS_NXT = [
+    { modelo: 2027, kmMax: 6000, precio: 102000 }, // 2027 hasta 6,000 km
+    { modelo: 2027,              precio: 100000 }, // 2027 más de 6,000 km
+    { modelo: 2026,              precio: 97000 },
+    { modelo: 2025,              precio: 95000 },
+    { modelo: 2024,              precio: 81500 },
+    { modelo: 2023,              precio: 79000 },
+    { modelo: 2022,              precio: 77000 },
+    { modelo: 2021,              precio: 77000 },
+    { modelo: 2020,              precio: 77000 },
+    { modelo: 2019,              precio: 77000 },
+];
+
+/**
+ * Consulta el precio de una seminueva según la tabla, modelo y kilometraje.
+ * @param {Array}         tabla        PRECIOS_SEMINUEVAS_APE_CITY o PRECIOS_SEMINUEVAS_NXT
+ * @param {number|string} modelo       Año del modelo (ej. 2025)
+ * @param {number|string} kilometraje  Kilómetros de la unidad (solo aplica a 2027)
+ * @returns {number | null}  precio, o null si el modelo no está en la tabla
+ *
+ * Ej.: consultarPrecioSeminueva(PRECIOS_SEMINUEVAS_APE_CITY, 2027, 4500)  -> 92000
+ *      consultarPrecioSeminueva(PRECIOS_SEMINUEVAS_NXT, 2027, 8000)       -> 100000
+ *      consultarPrecioSeminueva(PRECIOS_SEMINUEVAS_NXT, 2019)             -> 77000
+ */
+function consultarPrecioSeminueva(tabla, modelo, kilometraje = 0) {
+    const anio = parseInt(modelo, 10);
+    const km = parseFloat(String(kilometraje).replace(/[^0-9.]/g, "")) || 0;
+    if (!Array.isArray(tabla) || isNaN(anio)) return null;
+
+    const regla = tabla.find((r) => {
+        const coincideModelo = r.hasta !== undefined ? anio <= r.hasta : anio === r.modelo;
+        const coincideKm = r.kmMax === undefined || km <= r.kmMax;
+        return coincideModelo && coincideKm;
+    });
+
+    return regla ? regla.precio : null;
+}
+
 const AsefiApp = (function () {
 
     // Inicialización de la app
     function init() {
         updateTimestamp();
+        initMoneyInputs();
+        initResumenTotal();
+        initPrecioVenta();
+    }
+
+    /* ---------- Precio de Venta según tabla de seminuevas ---------- */
+
+    // Tipo de bien -> tabla de precios
+    const TABLAS_PRECIO = {
+        'Ape City': PRECIOS_SEMINUEVAS_APE_CITY,
+        'Ape City NXT': PRECIOS_SEMINUEVAS_NXT,
+    };
+
+    /**
+     * Calcula el Precio de Venta con el tipo de bien, modelo y kilometraje.
+     * @param {boolean} mostrarAvisos  true al seleccionar modelo (muestra advertencias);
+     *                                 false al recalcular por cambio de km o tipo de bien.
+     */
+    function actualizarPrecioVenta(mostrarAvisos) {
+        const tipoBien = document.getElementById('tipoBien').value;
+        const modelo = document.getElementById('modelo').value;
+        const kmEl = document.getElementById('kilometraje');
+        const precioVenta = document.getElementById('precioVenta');
+
+        // 1. Solo aplica a Ape City / Ape City NXT
+        const tabla = TABLAS_PRECIO[tipoBien];
+        if (!tabla || !modelo) return;
+
+        // 2. Debe existir kilometraje capturado
+        const km = cleanMoney(kmEl.value);
+        if (km === '' || km === '.') {
+            if (mostrarAvisos) {
+                showAlert('Capture el kilometraje de la unidad para calcular el Precio de Venta.');
+                kmEl.classList.add('border-red-500');
+                kmEl.focus();
+            }
+            return;
+        }
+        kmEl.classList.remove('border-red-500');
+
+        // 3. Consultar precio y mostrarlo en Precio de Venta
+        const precio = consultarPrecioSeminueva(tabla, modelo, km);
+        if (precio === null) {
+            if (mostrarAvisos) showAlert(`No hay precio registrado para ${tipoBien} modelo ${modelo}.`);
+            return;
+        }
+        precioVenta.value = formatMoney(precio);
+        precioVenta.classList.remove('border-red-500');
+        closeAlert();
+    }
+
+    function initPrecioVenta() {
+        document.getElementById('modelo').addEventListener('change', () => actualizarPrecioVenta(true));
+        // Si cambian después el tipo de bien o el kilometraje, recalcular sin avisos
+        document.getElementById('tipoBien').addEventListener('change', () => actualizarPrecioVenta(false));
+        document.getElementById('kilometraje').addEventListener('blur', () => actualizarPrecioVenta(false));
+    }
+
+    /* ---------- Resumen de Adjudicación: Total automático ---------- */
+    const RESUMEN_SUMA = ['valorAdjudicacion', 'cotizacion', 'flete', 'comision'];
+
+    function calcularTotal() {
+        return Math.round(RESUMEN_SUMA.reduce((acc, id) => acc + moneyValue(id), 0) * 100) / 100;
+    }
+
+    function actualizarTotal() {
+        const total = document.getElementById('totalAdjudicacion');
+        if (total) total.value = formatMoney(calcularTotal());
+    }
+
+    // Copia el Saldo de Capital al Valor de Adjudicación y recalcula el Total
+    function sincronizarValorAdjudicacion() {
+        const valor = document.getElementById('valorAdjudicacion');
+        if (!valor) return;
+        const v = cleanMoney(document.getElementById('saldoCapital').value);
+        valor.value = (v === '' || v === '.') ? '' : formatMoney(parseFloat(v));
+        actualizarTotal();
+    }
+
+    // Comisión según Cuotas Pagadas: >= 6 cuotas -> $2,000.00; menos -> $0.00
+    const CUOTAS_MIN_COMISION = 6;
+    const MONTO_COMISION = 2000;
+
+    function calcularComision() {
+        const comision = document.getElementById('comision');
+        if (!comision) return;
+        const cuotas = parseInt(document.getElementById('cuotasPagadas').value, 10) || 0;
+        comision.value = formatMoney(cuotas >= CUOTAS_MIN_COMISION ? MONTO_COMISION : 0);
+        actualizarTotal();
+    }
+
+    function initResumenTotal() {
+        document.querySelectorAll('input.resumen-suma').forEach(input => {
+            input.addEventListener('input', actualizarTotal);
+            input.addEventListener('blur', actualizarTotal);
+        });
+
+        const saldo = document.getElementById('saldoCapital');
+        saldo.addEventListener('input', sincronizarValorAdjudicacion);
+        saldo.addEventListener('blur', sincronizarValorAdjudicacion);
+
+        const cuotas = document.getElementById('cuotasPagadas');
+        cuotas.addEventListener('input', calcularComision);
+        cuotas.addEventListener('change', calcularComision);
+
+        sincronizarValorAdjudicacion();
+        calcularComision();
+    }
+
+    /* ---------- Campos de moneda (saldoCapital, interesOrdinario, moratorio) ---------- */
+
+    // Deja solo dígitos y un punto decimal con máximo 2 decimales
+    function cleanMoney(value) {
+        let v = String(value).replace(/[^0-9.]/g, '');
+        const dot = v.indexOf('.');
+        if (dot !== -1) {
+            v = v.slice(0, dot + 1) + v.slice(dot + 1).replace(/\./g, '').slice(0, 2);
+        }
+        return v;
+    }
+
+    // Valor numérico de un campo de moneda (ej. "$1,234.50" -> 1234.5)
+    function moneyValue(id) {
+        const n = parseFloat(cleanMoney(document.getElementById(id).value));
+        return isNaN(n) ? 0 : Math.round(n * 100) / 100;
+    }
+
+    function formatMoney(n) {
+        return '$' + Number(n).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    // Formato regional sin símbolo (ej. 45000.5 -> "45,000.5")
+    function formatDecimal(n) {
+        return Number(n).toLocaleString('es-MX', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    }
+
+    // Campos .asefi-money ($1,234.56) y .asefi-decimal (1,234.5)
+    function initMoneyInputs() {
+        const configs = [
+            { selector: 'input.asefi-money', format: formatMoney },
+            { selector: 'input.asefi-decimal', format: formatDecimal },
+        ];
+        configs.forEach(({ selector, format }) => {
+            document.querySelectorAll(selector).forEach(input => {
+                // Mientras escribe: solo números y punto decimal
+                input.addEventListener('input', () => {
+                    input.value = cleanMoney(input.value);
+                });
+                // Al entrar al campo: quitar formato para editar
+                input.addEventListener('focus', () => {
+                    input.value = cleanMoney(input.value);
+                });
+                // Al salir del campo: aplicar formato regional
+                input.addEventListener('blur', () => {
+                    const v = cleanMoney(input.value);
+                    input.value = (v === '' || v === '.') ? '' : format(parseFloat(v));
+                });
+            });
+        });
     }
 
     // Marca de tiempo en el campo readonly fechaRegistro
@@ -75,7 +293,8 @@ const AsefiApp = (function () {
             'moratorio', 'cuotasPagadas', 'cuotasAtraso', 'diasAtraso',
             'tipoBien', 'numSerie', 'marca', 'modelo', 'color', 'tipoUnidad',
             'kilometraje', 'numPlaca', 'lugarResguardo', 'razonAdjudicacion',
-            'nombreVendedor', 'elaboro'
+            'nombreVendedor', 'elaboro',
+            'valorAdjudicacion', 'cotizacion', 'flete', 'comision', 'precioVenta'
         ];
 
         let missing = false;
@@ -108,16 +327,22 @@ const AsefiApp = (function () {
             tipoBien: document.getElementById('tipoBien').value,
             numSerie: document.getElementById('numSerie').value,
             marca: document.getElementById('marca').value,
-            modelo: document.getElementById('modelo').value,
+            modelo: parseInt(document.getElementById('modelo').value, 10),
             color: document.getElementById('color').value,
             tipoUnidad: document.getElementById('tipoUnidad').value,
-            kilometraje: document.getElementById('kilometraje').value,
+            kilometraje: moneyValue('kilometraje'),
+            valorAdjudicacion: moneyValue('valorAdjudicacion'),
+            cotizacion: moneyValue('cotizacion'),
+            flete: moneyValue('flete'),
+            comision: moneyValue('comision'),
+            totalAdjudicacion: calcularTotal(),
+            precioVenta: moneyValue('precioVenta'),
             razonAdjudicacion: document.getElementById('razonAdjudicacion').value,
             lugarResguardo: document.getElementById('lugarResguardo').value,
             sucursalCredito: document.getElementById('sucursalCredito').value,
-            saldoCapital: document.getElementById('saldoCapital').value,
-            interesOrdinario: document.getElementById('interesOrdinario').value,
-            moratorio: document.getElementById('moratorio').value,
+            saldoCapital: moneyValue('saldoCapital'),
+            interesOrdinario: moneyValue('interesOrdinario'),
+            moratorio: moneyValue('moratorio'),
             numPlaca: document.getElementById('numPlaca').value,
             nombreVendedor: document.getElementById('nombreVendedor').value,
             elaboro: document.getElementById('elaboro').value
@@ -143,7 +368,7 @@ const AsefiApp = (function () {
             document.getElementById('resCredito').textContent = `${payload.numCredito} (Cuenta: ${payload.numCuenta})`;
             document.getElementById('resBien').textContent = `${payload.tipoBien} - ${payload.marca} ${payload.modelo} (${payload.color})`;
             document.getElementById('resSeriePlaca').textContent = `Serie: ${payload.numSerie} | Placa: ${payload.numPlaca}`;
-            document.getElementById('resSaldo').textContent = `$${payload.saldoCapital}`;
+            document.getElementById('resSaldo').textContent = formatMoney(payload.saldoCapital);
             document.getElementById('resResguardo').textContent = payload.lugarResguardo;
             document.getElementById('resElaboro').textContent = payload.elaboro;
 
@@ -170,6 +395,8 @@ const AsefiApp = (function () {
 
         closeAlert();
         updateTimestamp();
+        sincronizarValorAdjudicacion();
+        calcularComision();
         document.querySelectorAll('.border-red-500').forEach(el => el.classList.remove('border-red-500'));
     }
 
@@ -185,3 +412,9 @@ const AsefiApp = (function () {
 window.onload = function () {
     AsefiApp.init();
 };
+
+
+
+
+
+
