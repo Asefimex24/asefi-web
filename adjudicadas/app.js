@@ -1,10 +1,5 @@
-/**
- * Lógica Web - Registro de Bienes Adjudicados ASEFIMEX
- * Archivo: app.js
- */
 
-// ⚠️ PEGA AQUÍ LA URL QUE TE DA GOOGLE APPS SCRIPT AL PUBLICAR
-const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwwLGZgRODy2XdLQ7JjtZ0E9siaT-tt3bT_5R3nz9bOXwlMO2tcQOXqU7HUhNqPrlhS/exec";
+const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbwBfY6AIHUtHFnahJEorSlT6bmBN5bKVU42AC6p87mq21VppfDmAY2t25ZpOkgYE8Oc/exec";
 
 /**
  * Tabla de precios - SEMINUEVAS APE CITY
@@ -73,6 +68,7 @@ const AsefiApp = (function () {
         initMoneyInputs();
         initResumenTotal();
         initPrecioVenta();
+        document.getElementById('lugarResguardo').addEventListener('change', toggleLugarResguardoOtro);
     }
 
     /* ---------- Precio de Venta según tabla de seminuevas ---------- */
@@ -126,6 +122,30 @@ const AsefiApp = (function () {
         // Si cambian después el tipo de bien o el kilometraje, recalcular sin avisos
         document.getElementById('tipoBien').addEventListener('change', () => actualizarPrecioVenta(false));
         document.getElementById('kilometraje').addEventListener('blur', () => actualizarPrecioVenta(false));
+    }
+
+    /* ---------- Lugar de Resguardo: campo de texto para "Otro" ---------- */
+
+    function toggleLugarResguardoOtro() {
+        const select = document.getElementById('lugarResguardo');
+        const otro = document.getElementById('lugarResguardoOtro');
+        const esOtro = select.value === 'Otro';
+
+        otro.classList.toggle('hidden', !esOtro);
+        otro.required = esOtro;
+        if (esOtro) {
+            otro.focus();
+        } else {
+            otro.value = '';
+            otro.classList.remove('border-red-500');
+        }
+    }
+
+    // Valor a enviar: "Otro: <texto>" cuando se eligió Otro
+    function valorLugarResguardo() {
+        const select = document.getElementById('lugarResguardo').value;
+        const otro = document.getElementById('lugarResguardoOtro').value.trim();
+        return select === 'Otro' ? `Otro: ${otro}` : select;
     }
 
     /* ---------- Resumen de Adjudicación: Total automático ---------- */
@@ -308,6 +328,15 @@ const AsefiApp = (function () {
             }
         });
 
+        // Si el Lugar de Resguardo es "Otro", el texto es obligatorio
+        const otroEl = document.getElementById('lugarResguardoOtro');
+        if (otroEl.required && !otroEl.value.trim()) {
+            otroEl.classList.add('border-red-500');
+            missing = true;
+        } else {
+            otroEl.classList.remove('border-red-500');
+        }
+
         if (missing) {
             showAlert('Por favor complete todos los campos obligatorios marcados con asterisco (*).');
             return;
@@ -338,7 +367,7 @@ const AsefiApp = (function () {
             totalAdjudicacion: calcularTotal(),
             precioVenta: moneyValue('precioVenta'),
             razonAdjudicacion: document.getElementById('razonAdjudicacion').value,
-            lugarResguardo: document.getElementById('lugarResguardo').value,
+            lugarResguardo: valorLugarResguardo(),
             sucursalCredito: document.getElementById('sucursalCredito').value,
             saldoCapital: moneyValue('saldoCapital'),
             interesOrdinario: moneyValue('interesOrdinario'),
@@ -397,6 +426,7 @@ const AsefiApp = (function () {
         updateTimestamp();
         sincronizarValorAdjudicacion();
         calcularComision();
+        toggleLugarResguardoOtro();
         document.querySelectorAll('.border-red-500').forEach(el => el.classList.remove('border-red-500'));
     }
 
